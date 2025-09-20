@@ -1,0 +1,28 @@
+name: Simulate Water Resources
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate simulation results
+        run: |
+          echo "Date,Location,Water_Level_m,Pollutant_Concentration_ppm,Model_Confidence_Score" > simulation_results.csv
+          for i in $(seq 1 50); do
+            DATE=$(date -d "2024-09-15 +$((i-1)) days" +%Y-%m-%d)
+            LOCATION="River $(( ( RANDOM % 3 ) + 1 ))"
+            WATER_LEVEL=$(awk -v min=2.5 -v max=4.5 'BEGIN{srand(); print min+rand()*(max-min)}')
+            POLLUTANT_CONCENTRATION=$(awk -v min=0.01 -v max=0.1 'BEGIN{srand(); print min+rand()*(max-min)}')
+            MODEL_CONFIDENCE=$(awk -v min=0.8 -v max=0.99 'BEGIN{srand(); print min+rand()*(max-min)}')
+            printf "%s,%s,%.2f,%.2f,%.2f\n" "$DATE" "$LOCATION" "$WATER_LEVEL" "$POLLUTANT_CONCENTRATION" "$MODEL_CONFIDENCE" >> simulation_results.csv
+          done
+      - name: Upload simulation results artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulation-results
+          path: simulation_results.csv
